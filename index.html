@@ -489,4 +489,44 @@ document.addEventListener('click',function(e){var a=e.target.closest&&e.target.c
 </script>
 
 <script>/* pasa los UTM del anuncio al checkout de Hotmart */document.addEventListener('DOMContentLoaded',function(){var q=new URLSearchParams(location.search),k=[];q.forEach(function(v,n){if(/^utm_|^fbclid$/.test(n))k.push([n,v])});if(!k.length)return;var c=q.get('utm_content');document.querySelectorAll('a[href*="pay.hotmart.com"]').forEach(function(a){var u=new URL(a.href);k.forEach(function(p){u.searchParams.set(p[0],p[1])});if(c)u.searchParams.set('sck',c);u.searchParams.set('src','meta');a.href=u.toString()})});</script>
+<script>/* Pago dentro de la página: evita el salto a otro sitio que TikTok corta en su navegador interno. */
+(function(){
+  var q=new URLSearchParams(location.search), ua=navigator.userAgent||'', src=(q.get('utm_source')||'').toLowerCase();
+  var tk=/musical_ly|bytedance|trill|tiktok/i.test(ua)||src==='tiktok'||/tiktok\.com/i.test(document.referrer);
+  var interno=tk||/instagram|FBAN|FBAV/i.test(ua)||q.get('pago')==='dentro';
+  if(!interno) return;                                  // Chrome y Safari normales: el enlace de siempre
+  var hoja,marco,abierta=false;
+  function destino(a){ var u=new URL(a.href); if(!u.searchParams.get('src')||(tk&&u.searchParams.get('src')==='meta')) u.searchParams.set('src',tk?'tiktok':'instagram');
+    if(!u.searchParams.get('sck')) u.searchParams.set('sck',tk?'tiktok_bio':'app'); return u.toString(); }
+  function crear(){
+    var st=document.createElement('style');
+    st.textContent='#mm-pago{position:fixed;inset:0;z-index:9999;background:#fff;display:none;flex-direction:column}#mm-pago.on{display:flex}'+
+     '#mm-pago .b{flex:none;display:flex;align-items:center;justify-content:space-between;background:#0a0a0b;color:#f4f1ea;font:600 15px/1.2 system-ui,sans-serif;padding:0 4px 0 16px;height:50px;border-bottom:2px solid #d7192c}'+
+     '#mm-pago .x{background:none;border:0;color:#f4f1ea;font:600 15px system-ui,sans-serif;padding:14px 12px}'+
+     '#mm-pago .c{flex:1;min-height:0;position:relative}#mm-pago iframe{position:absolute;inset:0;width:100%;height:100%;border:0}'+
+     '#mm-pago .e{padding:48px 24px;text-align:center;font:16px/1.5 system-ui,sans-serif;color:#444}'+
+     '#mm-pago .p{flex:none;background:#f3f1ec;color:#333;font:13px/1.35 system-ui,sans-serif;padding:8px 14px;display:flex;gap:12px;align-items:center;justify-content:space-between}'+
+     '#mm-pago .p button{flex:none;border:1px solid #d7192c;background:#fff;color:#a8111f;font:600 13px system-ui,sans-serif;border-radius:999px;padding:9px 14px}';
+    document.head.appendChild(st);
+    hoja=document.createElement('div'); hoja.id='mm-pago'; hoja.setAttribute('role','dialog'); hoja.setAttribute('aria-label','Pago seguro con Hotmart');
+    hoja.innerHTML='<div class="b"><span>Pago seguro con Hotmart</span><button class="x" type="button">Cerrar ✕</button></div>'+
+     '<div class="c"><div class="e">Cargando el pago…</div></div>'+
+     '<div class="p"><span>¿Tu banco no abre aquí? Copia el enlace y pégalo en Chrome o Safari.</span><button type="button">Copiar enlace</button></div>';
+    document.body.appendChild(hoja);
+    hoja.querySelector('.x').onclick=function(){ history.back(); };
+    var cp=hoja.querySelector('.p button');
+    cp.onclick=function(){ var u=marco.src, ok=function(){cp.textContent='Copiado ✓';};
+      function viejo(){ var t=document.createElement('textarea'); t.value=u; hoja.appendChild(t); t.select(); try{ if(document.execCommand('copy')) ok(); }catch(e){} t.remove(); }
+      if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(u).then(ok,viejo); else viejo(); };
+  }
+  function abrir(a){
+    if(!hoja) crear();
+    if(abierta) return; abierta=true;
+    if(!marco){ marco=document.createElement('iframe'); marco.title='Pago con Hotmart'; marco.allow='payment *; clipboard-write'; marco.src=destino(a); hoja.querySelector('.c').appendChild(marco); }
+    hoja.classList.add('on'); document.documentElement.style.overflow='hidden'; history.pushState({mmPago:1},'');
+  }
+  addEventListener('popstate',function(){ if(abierta){ abierta=false; hoja.classList.remove('on'); document.documentElement.style.overflow=''; } });
+  document.addEventListener('click',function(ev){ var a=ev.target.closest&&ev.target.closest('a[href*="pay.hotmart.com"]'); if(!a) return; ev.preventDefault(); abrir(a); });
+})();
+</script>
 </body></html>
